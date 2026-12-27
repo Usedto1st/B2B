@@ -1,0 +1,1451 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070a18">
+<title>QuantGlass Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#070a18;--panel:#0e1428eb;--glass:#ffffff12;--glass2:#ffffff0a;
+  --line:#ffffff28;--shine:#ffffff45;--text:#f1f4ff;--muted:#a3adcf;
+  --accent:#6c7bff;--accent2:#19d3c5;--up:#2ecc8f;--down:#ff5c7a;--warn:#f7b801;
+  --blob:.58;--shadow:#00000099;
+}
+[data-theme=light]{
+  color-scheme:light;
+  --bg:#e9eefc;--panel:#ffffffee;--glass:#ffffff92;--glass2:#ffffff66;
+  --line:#3c468224;--shine:#fffffff4;--text:#121a33;--muted:#56608a;
+  --blob:.32;--shadow:#24306024;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg);scroll-padding-bottom:calc(114px + env(safe-area-inset-bottom))}
+body{
+  margin:0 auto;max-width:1180px;
+  padding:12px 12px calc(114px + env(safe-area-inset-bottom));
+  font:14px/1.45 Manrope,system-ui,-apple-system,sans-serif;color:var(--text);
+  overflow-x:hidden;
+}
+body::before{
+  content:"";position:fixed;inset:-20%;z-index:-1;opacity:var(--blob);pointer-events:none;
+  background:
+    radial-gradient(circle at 22% 20%,#5b4bff,transparent 34%),
+    radial-gradient(circle at 78% 30%,#ff4fb8,transparent 30%),
+    radial-gradient(circle at 46% 78%,#13c9bd,transparent 34%);
+  animation:drift 20s ease-in-out infinite alternate;
+}
+@keyframes drift{to{transform:translate3d(5%,-4%,0) rotate(10deg) scale(1.08)}}
+
+.card{
+  position:relative;min-width:0;margin:0 0 12px;padding:16px;border-radius:26px;
+  background:linear-gradient(145deg,var(--glass),var(--glass2) 72%);
+  backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);
+  border:1px solid var(--line);
+  box-shadow:inset 0 1px 0 var(--shine),inset 0 -14px 24px -20px var(--shine),0 16px 38px -22px var(--shadow);
+}
+h1{font-size:19px;font-weight:800;letter-spacing:-.02em;margin:0}
+h3{font-size:15px;font-weight:700;margin:0 0 8px}
+.ctitle{font-size:12.5px;font-weight:700;color:var(--muted);margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+
+input,select,button,.btn{
+  font:inherit;color:var(--text);background:var(--glass);
+  border:1px solid var(--line);border-radius:99px;min-height:44px;padding:0 16px;
+  box-shadow:inset 0 1px 0 var(--shine);
+  display:inline-flex;align-items:center;justify-content:center;text-decoration:none;
+}
+input,select{justify-content:flex-start}
+select option{background:var(--bg);color:var(--text)}
+input[type=range]{padding:0;width:100%;min-height:30px;box-shadow:none;background:transparent;border:0;accent-color:var(--accent2)}
+button,.btn{cursor:pointer;font-weight:600;transition:transform .18s ease,opacity .18s ease}
+button:active,.btn:active{transform:scale(.95)}
+.btn.disabled,button:disabled{opacity:.45;pointer-events:none}
+.accent{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-color:transparent;box-shadow:inset 0 1px 0 #ffffff66,0 8px 22px -10px var(--accent)}
+.icon-btn{width:40px;height:40px;min-height:40px;padding:0;flex:none;font-size:16px}
+#run:disabled{animation:pulse .9s infinite alternate}@keyframes pulse{to{opacity:.5}}
+:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row.nowrap{flex-wrap:nowrap}
+header>.row{margin-bottom:10px}
+#ticker{flex:1;min-width:88px;text-transform:uppercase;font-weight:700}
+#period{min-width:74px;padding:0 12px}
+#run{padding:0 20px;flex:none}
+#modeBadge{white-space:nowrap;font-size:11px;padding:3px 9px;border-radius:99px;background:var(--glass);border:1px solid var(--line);color:var(--muted)}
+#modeBadge.colab{color:var(--accent2);border-color:#19d3c566}
+
+.chips{
+  display:flex;gap:8px;overflow-x:auto;padding:2px 24px 2px 2px;
+  scrollbar-width:none;-ms-overflow-style:none;
+  -webkit-mask-image:linear-gradient(90deg,#000 86%,transparent);
+  mask-image:linear-gradient(90deg,#000 86%,transparent);
+}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;min-height:36px;padding:0 14px;font-size:13px}
+
+progress{appearance:none;width:100%;height:7px;border:0;border-radius:9px;overflow:hidden;background:var(--line);margin-top:10px;display:block}
+progress::-webkit-progress-bar{background:var(--line)}
+progress::-webkit-progress-value{background:linear-gradient(90deg,var(--accent),#ff6ad5,var(--accent2));transition:width .45s ease}
+#stage{display:block;margin-top:6px;font-size:12px;color:var(--muted)}
+
+nav.card{
+  position:fixed;z-index:20;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));
+  display:flex;padding:5px;margin:0;border-radius:99px;
+}
+nav button{flex:1;z-index:1;min-height:42px;padding:0 4px;font-size:12px;background:none;border:0;box-shadow:none;white-space:nowrap}
+nav button.on{color:#fff}
+#ind{
+  position:absolute;top:5px;bottom:5px;left:5px;width:calc((100% - 10px)/4);border-radius:99px;
+  background:linear-gradient(135deg,var(--accent),#a05bff);
+  box-shadow:inset 0 1px 0 #fff6,0 6px 18px -6px var(--accent);
+  transition:transform .42s cubic-bezier(.3,1.28,.5,1);
+}
+@media(min-width:840px){
+  nav.card{position:relative;left:0;right:0;bottom:0;margin-bottom:12px}
+  body{padding-bottom:24px}
+}
+
+.view{display:none}.view.on{display:block;animation:viewIn .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes viewIn{from{opacity:0;transform:translateY(10px) scale(.985)}}
+
+.hero{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:20px}
+.hero strong{display:block;font-size:clamp(32px,9.5vw,56px);font-weight:800;letter-spacing:-.035em;line-height:1.1;margin:2px 0 4px}
+.hero-meta{font-size:12.5px;color:var(--muted);margin-top:4px;line-height:1.4}
+.ring{
+  width:90px;height:90px;flex:none;border-radius:50%;display:grid;place-items:center;
+  font-size:24px;font-weight:800;
+  background:radial-gradient(closest-side,var(--bg) 75%,transparent 77%),conic-gradient(var(--accent2) calc(var(--p)*1%),var(--line) 0);
+}
+.ring-wrap{text-align:center;flex:none}
+.ring-wrap small{display:block;margin-top:4px;font-size:11.5px;color:var(--muted)}
+
+.grid{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:640px){.grid.cols3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.tile{padding:11px 14px;border-radius:18px;background:var(--glass2);border:1px solid var(--line);min-width:0}
+.tile b{display:block;font-size:19px;font-weight:800;margin-top:2px;letter-spacing:-.01em}
+.tile .sub{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.tile.muted-card{opacity:.78}
+.span-all{grid-column:1/-1}
+.span-m{grid-column:1/-1}@media(min-width:640px){.span-m{grid-column:auto}}
+
+.two{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:780px){.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.three{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){.three{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+.chart{position:relative;height:270px;width:100%}
+.scroll{max-height:360px;overflow:auto;scrollbar-width:thin}
+table{width:100%;border-collapse:collapse}
+td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;font-size:13px}
+th{font-size:11.5px;font-weight:700;color:var(--muted)}
+tr:last-child td{border-bottom:0}
+td.win{color:var(--up);font-weight:700}
+
+.positive{color:var(--up)}.negative{color:var(--down)}.neutral{color:var(--muted)}.warn-text{color:var(--warn)}
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;border:1px solid transparent;margin-right:6px}
+.badge.positive{background:#2ecc8f20;border-color:#2ecc8f50;color:var(--up)}
+.badge.negative{background:#ff5c7a20;border-color:#ff5c7a50;color:var(--down)}
+.badge.neutral{background:var(--glass);border-color:var(--line);color:var(--muted)}
+.badge.warn{background:#f7b80120;border-color:#f7b80150;color:var(--warn)}
+
+.news-item{padding:10px 0;border-bottom:1px solid var(--line)}.news-item:last-child{border-bottom:0}
+.news-item a{display:block;color:var(--text);text-decoration:none;margin-top:5px;line-height:1.38;font-weight:600}
+.news-item a:hover{text-decoration:underline}
+
+.alert{padding:10px 14px;border-radius:16px;background:#f7b80118;border:1px solid #f7b80148;color:var(--warn);font-size:12.5px;margin-bottom:10px;line-height:1.4}
+.btn-grid{display:grid;gap:8px;grid-template-columns:1fr 1fr;margin-bottom:12px}
+.btn-grid .full{grid-column:1/-1}
+#cancel{font-size:13px;color:var(--muted);margin:0 0 12px;line-height:1.45}
+
+label{display:grid;gap:4px;color:var(--muted);font-size:12px;font-weight:600}
+label input,label select{width:100%}
+label .lrow{display:flex;justify-content:space-between;align-items:center}
+label output{color:var(--text);font-weight:700}
+
+.skel{height:16px;border-radius:10px;background:linear-gradient(90deg,var(--glass2),#ffffff24,var(--glass2));background-size:200% 100%;animation:shimmer 1.15s infinite}
+@keyframes shimmer{to{background-position:-200% 0}}
+
+.modal-bg{
+  position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;
+  padding:16px;background:#040612a8;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+}
+.modal-bg.open{display:flex;animation:viewIn .2s ease}
+.modal{width:100%;max-width:440px;margin:0;background:var(--panel)}
+.modal .row{justify-content:flex-end;margin-top:12px}
+.hint{font-size:12px;color:var(--muted);line-height:1.4;margin:4px 0 0}
+.empty{color:var(--muted);font-size:13px;padding:8px 0}
+
+@media(prefers-reduced-motion:reduce){*,body::before{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="card">
+  <div class="row nowrap" style="justify-content:space-between">
+    <div class="row nowrap" style="gap:8px;min-width:0">
+      <h1>QuantGlass Lab</h1>
+      <span id="modeBadge">Vercel</span>
+    </div>
+    <div class="row nowrap" style="gap:6px">
+      <button id="openSettings" class="icon-btn" aria-label="Настройки">⚙️</button>
+      <button id="theme" class="icon-btn" aria-label="Сменить тему">☀️</button>
+    </div>
+  </div>
+  <div class="row nowrap">
+    <input id="ticker" value="NVDA" aria-label="Тикер или компания" placeholder="Тикер (NVDA)">
+    <select id="period" aria-label="Период">
+      <option value="2y">2y</option>
+      <option value="5y" selected>5y</option>
+      <option value="10y">10y</option>
+    </select>
+    <button id="run" class="accent">Анализ</button>
+  </div>
+  <div id="chips" class="chips"></div>
+  <progress id="prog" max="100" value="0"></progress>
+  <small id="stage">Выберите компанию и нажмите «Анализ»</small>
+</header>
+
+<nav id="nav" class="card">
+  <i id="ind"></i>
+  <button class="on">Обзор</button>
+  <button>Бэктест и ML</button>
+  <button>Monte Carlo</button>
+  <button>Совет</button>
+</nav>
+
+<!-- 1. ОБЗОР -->
+<section class="view on">
+  <div id="hero" class="card hero"><span class="empty">Нажмите «Анализ» или выберите тикер сверху — данные загрузятся автоматически.</span></div>
+  <div id="kpis" class="grid cols3 card" style="display:none"></div>
+  <div class="two">
+    <div class="card">
+      <div class="ctitle"><span>График цены (120 баров)</span><span id="priceMeta"></span></div>
+      <div class="chart"><canvas id="price"></canvas></div>
+    </div>
+    <div id="news" class="card scroll">
+      <div class="ctitle"><span>Новости</span></div>
+      <span class="empty">Новости появятся после анализа</span>
+    </div>
+  </div>
+</section>
+
+<!-- 2. БЭКТЕСТ И ML -->
+<section class="view">
+  <div class="card">
+    <div class="ctitle"><span>Параметры бэктеста (пересчёт мгновенно)</span></div>
+    <div class="grid cols3">
+      <label class="span-all">Стратегия
+        <select id="strategy">
+          <option value="ema_rsi">EMA + RSI</option>
+          <option value="bb_reversion">Bollinger</option>
+          <option value="ml_threshold">ML-порог</option>
+        </select>
+      </label>
+      <label>Комиссия, bps<input id="fee" type="number" min="0" max="200" value="10"></label>
+      <label>Проскальзывание, bps<input id="slip" type="number" min="0" max="200" value="5"></label>
+      <label>Stop-loss, %<input id="stop" type="number" min="0" max="90" value="8"></label>
+      <label>Take-profit, %<input id="take" type="number" min="0" max="500" value="20"></label>
+      <label>Макс. позиция, %<input id="pos" type="number" min="0" max="100" value="100"></label>
+      <label>ML-порог<input id="thr" type="number" min="0.50" max="0.90" step="0.01" value="0.55"></label>
+    </div>
+    <div class="row" style="margin-top:10px;justify-content:flex-end">
+      <button id="recalc" class="accent" style="min-height:40px">Пересчитать</button>
+    </div>
+  </div>
+
+  <div class="two">
+    <div class="card">
+      <div class="ctitle"><span id="eqtitle">Кривая капитала</span></div>
+      <div class="chart"><canvas id="eq"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="ctitle"><span>Просадка от пика</span></div>
+      <div class="chart"><canvas id="under"></canvas></div>
+    </div>
+    <div class="card scroll">
+      <div class="ctitle"><span id="sname">Сравнение метрик</span></div>
+      <table id="metrics"></table>
+    </div>
+    <div class="card">
+      <div class="ctitle"><span id="impTitle">Важность признаков ML</span></div>
+      <div class="chart"><canvas id="imp"></canvas></div>
+    </div>
+    <div class="card" style="grid-column:1/-1">
+      <div id="mlwarn"></div>
+      <div class="two" style="align-items:start">
+        <div id="mlk" class="grid cols3"></div>
+        <div>
+          <div class="ctitle"><span>Матрица ошибок (OOS)</span></div>
+          <table id="cm"></table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. MONTE CARLO -->
+<section class="view">
+  <div class="card">
+    <div class="grid cols3">
+      <label>
+        <span class="lrow">Симуляций <output id="pathsOut">10000</output></span>
+        <input id="paths" type="range" min="5000" max="10000" step="500" value="10000">
+      </label>
+      <label>
+        <span class="lrow">Порог просадки, % <output id="ddOut">20</output></span>
+        <input id="dd" type="range" min="5" max="50" value="20">
+      </label>
+      <label class="span-m">
+        <span class="lrow">Размер блока, дней <output id="blockOut">10</output></span>
+        <input id="block" type="range" min="1" max="30" value="10">
+      </label>
+    </div>
+  </div>
+  <div id="risk" class="grid cols3 card"></div>
+  <div class="two">
+    <div class="card">
+      <div class="ctitle"><span>Веер сценариев (1 год)</span></div>
+      <div class="chart"><canvas id="fan"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="ctitle"><span>Распределение итогового капитала</span></div>
+      <div class="chart"><canvas id="histo"></canvas></div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. СОВЕТ -->
+<section class="view">
+  <div id="agents" class="three"></div>
+  <div class="card"><p id="cancel" style="margin:0"></p></div>
+  <div class="btn-grid">
+    <button id="exportJson" class="btn disabled">Экспорт JSON</button>
+    <button id="exportHtml" class="btn disabled">Экспорт HTML</button>
+    <button id="tg" class="btn full">Отправить в Telegram</button>
+  </div>
+  <div class="card scroll">
+    <div class="ctitle">
+      <span>История запусков</span>
+      <button id="clearHist" style="min-height:28px;padding:0 10px;font-size:11px">Очистить</button>
+    </div>
+    <table id="hist"></table>
+  </div>
+</section>
+
+<!-- НАСТРОЙКИ -->
+<div id="modalBg" class="modal-bg" role="dialog" aria-modal="true" aria-label="Настройки">
+  <div class="card modal">
+    <h3>Настройки движка</h3>
+    <div class="grid" style="grid-template-columns:1fr">
+      <label>Режим вычислений
+        <select id="engineMode">
+          <option value="vercel">Vercel (быстро, без Colab)</option>
+          <option value="colab">Colab GPU (XGBoost + FinBERT)</option>
+        </select>
+      </label>
+      <label>Горизонт ML-прогноза (дней)
+        <select id="horizon">
+          <option value="1">1 день (шумно)</option>
+          <option value="5" selected>5 дней</option>
+          <option value="10">10 дней</option>
+          <option value="20">20 дней</option>
+        </select>
+      </label>
+      <div id="colabFields" style="display:none;gap:10px" class="grid">
+        <label class="span-all">URL Colab (trycloudflare.com)
+          <input id="colabUrl" placeholder="https://....trycloudflare.com">
+        </label>
+        <label class="span-all">Токен доступа Colab
+          <input id="colabToken" type="password" placeholder="ACCESS_TOKEN">
+        </label>
+      </div>
+      <p class="hint">В режиме Vercel котировки, индикаторы, walk-forward L2-модель, бэктест, Monte Carlo и новости работают сразу без запуска Colab. Для отправки в Telegram задайте переменные окружения в Vercel.</p>
+    </div>
+    <div class="row">
+      <button id="closeSettings">Закрыть</button>
+      <button id="saveSettings" class="accent">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const safeUrl = u => /^https?:\/\//.test(u || '') ? esc(u) : '#';
+
+const NF0 = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 });
+const NF1 = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const NF2 = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const NF3 = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+
+const CURRENCY_SYM = { USD: '$', EUR: '€', GBP: '£', KZT: '₸', RUB: '₽', JPY: '¥', CNY: '¥' };
+const VOL_MAP = { low: 'низкая', normal: 'обычная', high: 'высокая' };
+const SENT_MAP = { positive: 'Позитив', negative: 'Негатив', neutral: 'Нейтрал' };
+const MODE_MAP = { transformer: 'FinBERT', lexicon: 'словарь', lexicon_fallback: 'словарь', no_news: 'нет данных' };
+const STRAT_MAP = { ema_rsi: 'EMA + RSI', bb_reversion: 'Bollinger', ml_threshold: 'ML-порог' };
+const ALIAS = { NVIDIA: 'NVDA', 'НВИДИЯ': 'NVDA', APPLE: 'AAPL', TESLA: 'TSLA', MICROSOFT: 'MSFT', AMAZON: 'AMZN', GOOGLE: 'GOOGL', META: 'META', BITCOIN: 'BTC-USD', ETHEREUM: 'ETH-USD', AMD: 'AMD' };
+
+const CFG_KEY = 'qg_settings_v1';
+const HIST_KEY = 'qg_history_v1';
+const THEME_KEY = 'qg_theme_v1';
+
+const loadCfg = () => {
+  try {
+    return { engine: 'vercel', horizon: 5, colabUrl: '', colabToken: '', ...JSON.parse(localStorage.getItem(CFG_KEY) || '{}') };
+  } catch { return { engine: 'vercel', horizon: 5, colabUrl: '', colabToken: '' }; }
+};
+let CFG = loadCfg();
+
+// Поддержка #token=... если открыли напрямую из Colab
+const hashToken = new URLSearchParams(location.hash.slice(1)).get('token');
+if (hashToken) {
+  CFG.colabToken = hashToken;
+  localStorage.setItem(CFG_KEY, JSON.stringify(CFG));
+  history.replaceState(null, '', location.pathname);
+}
+
+let R = null, M = null, D = null, ML_CACHE = null, NEWS_CACHE = null, tab = 0;
+const charts = {};
+
+const currencySym = () => {
+  if (!M?.meta?.currency) return (R && !/\.|=X$|\^/.test(R.ticker)) ? '$' : '';
+  return CURRENCY_SYM[M.meta.currency] || '';
+};
+const num = (v, d = 2) => (v == null || !Number.isFinite(v)) ? '—' : (d === 3 ? NF3 : d === 1 ? NF1 : d === 0 ? NF0 : NF2).format(v);
+const money = v => (v == null || !Number.isFinite(v)) ? '—' : currencySym() + NF2.format(v);
+const pct = (v, sign = false) => (v == null || !Number.isFinite(v)) ? '—' : (sign && v > 0 ? '+' : '') + NF1.format(v * 100) + '%';
+const intv = v => (v == null || !Number.isFinite(v)) ? '—' : NF0.format(v);
+const fdate = s => { if (!s) return ''; const d = new Date(s); return isNaN(d) ? '' : d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }); };
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const say = (p, t) => { $('#prog').value = p; $('#stage').textContent = t; };
+const mlIsWeak = m => !m || m.roc_auc == null || m.roc_auc < 0.52 || m.accuracy <= m.baseline_accuracy;
+
+function updateModeBadge() {
+  const b = $('#modeBadge');
+  const colab = CFG.engine === 'colab' && CFG.colabUrl;
+  b.textContent = colab ? 'Colab GPU' : 'Vercel';
+  b.classList.toggle('colab', !!colab);
+}
+
+/* ================== МАТЕМАТИЧЕСКИЙ ДВИЖОК (CLIENT-SIDE) ================== */
+function barsPerYear(dates) {
+  if (dates.length < 2) return 252;
+  const years = (new Date(dates[dates.length - 1]) - new Date(dates[0])) / (365.25 * 86400000);
+  return years > 0 ? (dates.length - 1) / years : 252;
+}
+
+function rollingMean(arr, n) {
+  const out = new Float64Array(arr.length).fill(NaN);
+  let sum = 0, bad = 0;
+  for (let i = 0; i < arr.length; i++) {
+    const v = arr[i];
+    if (Number.isFinite(v)) sum += v; else bad++;
+    if (i >= n) {
+      const p = arr[i - n];
+      if (Number.isFinite(p)) sum -= p; else bad--;
+    }
+    if (i >= n - 1 && bad === 0) out[i] = sum / n;
+  }
+  return out;
+}
+
+function rollingStd(arr, n) {
+  const mean = rollingMean(arr, n);
+  const out = new Float64Array(arr.length).fill(NaN);
+  for (let i = n - 1; i < arr.length; i++) {
+    if (!Number.isFinite(mean[i])) continue;
+    let s2 = 0;
+    for (let j = i - n + 1; j <= i; j++) { const d = arr[j] - mean[i]; s2 += d * d; }
+    out[i] = Math.sqrt(s2 / Math.max(1, n - 1));
+  }
+  return out;
+}
+
+function emaSeries(arr, span, minPeriods = span) {
+  const alpha = 2 / (span + 1), out = new Float64Array(arr.length).fill(NaN);
+  let cur = NaN, cnt = 0;
+  for (let i = 0; i < arr.length; i++) {
+    const v = arr[i];
+    if (!Number.isFinite(v)) continue;
+    cur = Number.isFinite(cur) ? alpha * v + (1 - alpha) * cur : v;
+    cnt++;
+    if (cnt >= minPeriods) out[i] = cur;
+  }
+  return out;
+}
+
+function wilderSeries(arr, n = 14) {
+  const alpha = 1 / n, out = new Float64Array(arr.length).fill(NaN);
+  let cur = NaN, cnt = 0;
+  for (let i = 0; i < arr.length; i++) {
+    const v = arr[i];
+    if (!Number.isFinite(v)) continue;
+    cur = Number.isFinite(cur) ? alpha * v + (1 - alpha) * cur : v;
+    cnt++;
+    if (cnt >= n) out[i] = cur;
+  }
+  return out;
+}
+
+function addIndicators(m) {
+  const n = m.close.length;
+  const o = m.open, h = m.high, l = m.low, c = m.close, vol = m.volume;
+  const sma20 = rollingMean(c, 20), sma50 = rollingMean(c, 50), sma200 = rollingMean(c, 200);
+  const ema20 = emaSeries(c, 20), ema50 = emaSeries(c, 50), ema200 = emaSeries(c, 200);
+
+  const delta = new Float64Array(n).fill(NaN);
+  const gains = new Float64Array(n).fill(NaN);
+  const losses = new Float64Array(n).fill(NaN);
+  for (let i = 1; i < n; i++) {
+    const d = c[i] - c[i - 1];
+    delta[i] = d; gains[i] = Math.max(0, d); losses[i] = Math.max(0, -d);
+  }
+  const avgG = wilderSeries(gains, 14), avgL = wilderSeries(losses, 14);
+  const rsi14 = new Float64Array(n).fill(NaN);
+  for (let i = 0; i < n; i++) {
+    const sum = avgG[i] + avgL[i];
+    if (Number.isFinite(sum) && sum > 0) rsi14[i] = 100 * avgG[i] / sum;
+  }
+
+  const ema12 = emaSeries(c, 12), ema26 = emaSeries(c, 26);
+  const macd = new Float64Array(n).fill(NaN);
+  for (let i = 0; i < n; i++) if (Number.isFinite(ema12[i]) && Number.isFinite(ema26[i])) macd[i] = ema12[i] - ema26[i];
+  const macdSig = emaSeries(macd, 9);
+  const macdHist = new Float64Array(n).fill(NaN);
+  for (let i = 0; i < n; i++) if (Number.isFinite(macd[i]) && Number.isFinite(macdSig[i])) macdHist[i] = macd[i] - macdSig[i];
+
+  const std20 = rollingStd(c, 20);
+  const bbUpper = new Float64Array(n).fill(NaN), bbLower = new Float64Array(n).fill(NaN);
+  const bbPctB = new Float64Array(n).fill(NaN), bbWidth = new Float64Array(n).fill(NaN);
+  for (let i = 0; i < n; i++) {
+    if (!Number.isFinite(sma20[i]) || !Number.isFinite(std20[i])) continue;
+    bbUpper[i] = sma20[i] + 2 * std20[i];
+    bbLower[i] = sma20[i] - 2 * std20[i];
+    const band = bbUpper[i] - bbLower[i];
+    if (band > 0) {
+      bbPctB[i] = (c[i] - bbLower[i]) / band;
+      bbWidth[i] = band / sma20[i];
+    }
+  }
+
+  const tr = new Float64Array(n).fill(NaN);
+  const dmP = new Float64Array(n).fill(NaN), dmM = new Float64Array(n).fill(NaN);
+  for (let i = 1; i < n; i++) {
+    tr[i] = Math.max(h[i] - l[i], Math.abs(h[i] - c[i - 1]), Math.abs(l[i] - c[i - 1]));
+    const up = h[i] - h[i - 1], down = l[i - 1] - l[i];
+    dmP[i] = (up > down && up > 0) ? up : 0;
+    dmM[i] = (down > up && down > 0) ? down : 0;
+  }
+  const atr14 = wilderSeries(tr, 14);
+  const wP = wilderSeries(dmP, 14), wM = wilderSeries(dmM, 14);
+  const plusDi = new Float64Array(n).fill(NaN), minusDi = new Float64Array(n).fill(NaN), dx = new Float64Array(n).fill(NaN);
+  for (let i = 0; i < n; i++) {
+    if (Number.isFinite(atr14[i]) && atr14[i] > 0) {
+      plusDi[i] = 100 * wP[i] / atr14[i];
+      minusDi[i] = 100 * wM[i] / atr14[i];
+      const s = plusDi[i] + minusDi[i];
+      if (s > 0) dx[i] = 100 * Math.abs(plusDi[i] - minusDi[i]) / s;
+    }
+  }
+  const adx14 = wilderSeries(dx, 14);
+
+  const obv = new Float64Array(n);
+  const ret1 = new Float64Array(n).fill(NaN);
+  const mom10 = new Float64Array(n).fill(NaN);
+  for (let i = 1; i < n; i++) {
+    const sgn = delta[i] > 0 ? 1 : delta[i] < 0 ? -1 : 0;
+    obv[i] = obv[i - 1] + sgn * (vol[i] || 0);
+    ret1[i] = c[i] / c[i - 1] - 1;
+    if (i >= 10) mom10[i] = c[i] / c[i - 10] - 1;
+  }
+  const rMean = rollingMean(ret1, 20), rStd = rollingStd(ret1, 20);
+  const retZ = new Float64Array(n).fill(NaN);
+  const vol20 = new Float64Array(n).fill(NaN);
+  const ppy = barsPerYear(m.dates), sqrtPpy = Math.sqrt(ppy);
+  for (let i = 0; i < n; i++) {
+    if (Number.isFinite(rStd[i]) && rStd[i] > 0) retZ[i] = (ret1[i] - rMean[i]) / rStd[i];
+    if (Number.isFinite(rStd[i])) vol20[i] = rStd[i] * sqrtPpy;
+  }
+
+  const volRegime = new Array(n).fill(null);
+  for (let i = 0; i < n; i++) {
+    const win = [];
+    for (let j = Math.max(0, i - 251); j <= i; j++) if (Number.isFinite(vol20[j])) win.push(vol20[j]);
+    if (win.length >= 60 && Number.isFinite(vol20[i])) {
+      win.sort((a, b) => a - b);
+      const lo = win[Math.floor((win.length - 1) * 0.33)];
+      const hi = win[Math.floor((win.length - 1) * 0.67)];
+      volRegime[i] = vol20[i] < lo ? 'low' : vol20[i] > hi ? 'high' : 'normal';
+    }
+  }
+
+  const li = n - 1;
+  return {
+    dates: m.dates, open: o, high: h, low: l, close: c, volume: vol, ppy,
+    sma_20: sma20, sma_50: sma50, sma_200: sma200,
+    ema_20: ema20, ema_50: ema50, ema_200: ema200,
+    rsi_14: rsi14, macd, macd_signal: macdSig, macd_hist: macdHist,
+    bb_upper: bbUpper, bb_lower: bbLower, bb_pct_b: bbPctB, bb_width: bbWidth,
+    atr_14: atr14, plus_di: plusDi, minus_di: minusDi, adx_14: adx14,
+    obv, ret_1: ret1, momentum_10: mom10, ret_zscore: retZ, volatility_20: vol20, vol_regime: volRegime,
+    last: {
+      close: c[li], sma_200: sma200[li], ema_20: ema20[li], ema_50: ema50[li],
+      macd_hist: macdHist[li], rsi_14: rsi14[li], atr_14: atr14[li],
+      adx_14: adx14[li], momentum_10: mom10[li], volatility_20: vol20[li], vol_regime: volRegime[li] || 'normal',
+    },
+  };
+}
+
+// ---------- Walk-Forward L2 Logistic Regression (Newton-Raphson IRLS, NO LOOK-AHEAD) ----------
+const FEAT_NAMES = [
+  'ret_1', 'ret_5', 'momentum_10', 'ret_zscore', 'rsi_14', 'bb_pct_b', 'bb_width', 'adx_14',
+  'volatility_20', 'macd_hist', 'atr_pct', 'di_diff', 'dist_sma_50', 'dist_sma_200', 'ema_20_50', 'obv_flow'
+];
+
+function solveLinear(A, b) {
+  const m = b.length;
+  const M = A.map((row, i) => [...row, b[i]]);
+  for (let col = 0; col < m; col++) {
+    let pivot = col;
+    for (let r = col + 1; r < m; r++) if (Math.abs(M[r][col]) > Math.abs(M[pivot][col])) pivot = r;
+    [M[col], M[pivot]] = [M[pivot], M[col]];
+    const diag = M[col][col];
+    if (Math.abs(diag) < 1e-12) continue;
+    for (let c = col; c <= m; c++) M[col][c] /= diag;
+    for (let r = 0; r < m; r++) {
+      if (r === col) continue;
+      const f = M[r][col];
+      for (let c = col; c <= m; c++) M[r][c] -= f * M[col][c];
+    }
+  }
+  return M.map(row => row[m]);
+}
+
+function fitLogisticL2(Xraw, y, lambda = 25) {
+  const n = Xraw.length, d = Xraw[0].length;
+  const mean = new Float64Array(d), std = new Float64Array(d);
+  for (let j = 0; j < d; j++) {
+    let s = 0; for (let i = 0; i < n; i++) s += Xraw[i][j];
+    mean[j] = s / n;
+    let s2 = 0; for (let i = 0; i < n; i++) { const df = Xraw[i][j] - mean[j]; s2 += df * df; }
+    std[j] = Math.sqrt(s2 / n) || 1;
+  }
+  const X = Xraw.map(row => row.map((v, j) => (v - mean[j]) / std[j]));
+  const p = d + 1; // w[0]=bias, w[1..d]=weights
+  const w = new Float64Array(p);
+
+  const sigmoid = z => z > 20 ? 1 : z < -20 ? 0 : 1 / (1 + Math.exp(-z));
+  for (let iter = 0; iter < 10; iter++) {
+    const g = new Float64Array(p);
+    const H = Array.from({ length: p }, () => new Float64Array(p));
+    for (let i = 0; i < n; i++) {
+      let z = w[0];
+      for (let j = 0; j < d; j++) z += w[j + 1] * X[i][j];
+      const pr = sigmoid(z), wt = Math.max(1e-6, pr * (1 - pr)), diff = pr - y[i];
+      g[0] += diff; H[0][0] += wt;
+      for (let j = 0; j < d; j++) {
+        const xj = X[i][j];
+        g[j + 1] += diff * xj;
+        H[0][j + 1] += wt * xj; H[j + 1][0] += wt * xj;
+        for (let k = j; k < d; k++) H[j + 1][k + 1] += wt * xj * X[i][k];
+      }
+    }
+    for (let j = 1; j < p; j++) {
+      g[j] += lambda * w[j];
+      H[j][j] += lambda;
+      for (let k = 1; k < j; k++) H[j][k] = H[k][j];
+    }
+    H[0][0] += 1e-4;
+    const step = solveLinear(H, g);
+    let maxStep = 0;
+    for (let j = 0; j < p; j++) { w[j] -= step[j]; maxStep = Math.max(maxStep, Math.abs(step[j])); }
+    if (maxStep < 1e-4) break;
+  }
+
+  return {
+    weights: Array.from(w.slice(1)),
+    predictProba(row) {
+      let z = w[0];
+      for (let j = 0; j < d; j++) z += w[j + 1] * ((row[j] - mean[j]) / std[j]);
+      return z > 20 ? 1 : z < -20 ? 0 : 1 / (1 + Math.exp(-z));
+    },
+  };
+}
+
+function calcRocAuc(truth, probs) {
+  const idx = probs.map((p, i) => ({ p, y: truth[i] })).sort((a, b) => a.p - b.p);
+  let pos = 0, neg = 0, rankSum = 0;
+  for (let i = 0; i < idx.length; ) {
+    let j = i;
+    while (j < idx.length && idx[j].p === idx[i].p) j++;
+    const avgRank = (i + 1 + j) / 2;
+    for (let k = i; k < j; k++) {
+      if (idx[k].y === 1) { pos++; rankSum += avgRank; } else neg++;
+    }
+    i = j;
+  }
+  return (pos === 0 || neg === 0) ? null : (rankSum - (pos * (pos + 1)) / 2) / (pos * neg);
+}
+
+function walkForward(d, horizon = 5, folds = 5) {
+  const n = d.close.length;
+  const rows = [];
+  for (let i = 10; i < n; i++) {
+    let volSum = 0; for (let j = i - 9; j <= i; j++) volSum += d.volume[j] || 0;
+    const obvFlow = volSum > 0 ? (d.obv[i] - d.obv[i - 10]) / volSum : 0;
+    const c = d.close[i];
+    const vec = [
+      d.ret_1[i], c / d.close[i - 5] - 1, d.momentum_10[i], d.ret_zscore[i],
+      d.rsi_14[i], d.bb_pct_b[i], d.bb_width[i], d.adx_14[i], d.volatility_20[i],
+      d.macd_hist[i] / c, d.atr_14[i] / c, d.plus_di[i] - d.minus_di[i],
+      c / d.sma_50[i] - 1, c / d.sma_200[i] - 1, d.ema_20[i] / d.ema_50[i] - 1, obvFlow
+    ];
+    if (vec.every(Number.isFinite)) rows.push({ i, vec });
+  }
+  const allLabelled = rows.filter(r => r.i + horizon < n);
+  const labelled = allLabelled.length > 2500 ? allLabelled.slice(-2500) : allLabelled;
+  if (labelled.length < 180) throw new Error(`Мало истории для ML (${labelled.length} строк). Выберите период 2y или 5y.`);
+
+  const proba = new Float64Array(n).fill(NaN);
+  const tested = [], truth = [], predProb = [], basePred = [], absImp = new Float64Array(FEAT_NAMES.length);
+  const foldSize = Math.floor(labelled.length / (folds + 1));
+  let lastModel = null;
+
+  for (let f = 1; f <= folds; f++) {
+    const testStart = f * foldSize;
+    const testEnd = f === folds ? labelled.length : (f + 1) * foldSize;
+    const trainEnd = testStart - horizon;
+    if (trainEnd < 60) continue;
+    const Xtr = labelled.slice(0, trainEnd).map(r => r.vec);
+    const ytr = labelled.slice(0, trainEnd).map(r => d.close[r.i + horizon] > d.close[r.i] ? 1 : 0);
+    const majority = ytr.reduce((a, b) => a + b, 0) / ytr.length >= 0.5 ? 1 : 0;
+    const model = fitLogisticL2(Xtr, ytr, 30);
+    lastModel = model;
+    for (let j = 0; j < FEAT_NAMES.length; j++) absImp[j] += Math.abs(model.weights[j]);
+    for (let k = testStart; k < testEnd; k++) {
+      const r = labelled[k];
+      const pr = model.predictProba(r.vec);
+      proba[r.i] = pr;
+      tested.push(r.i);
+      truth.push(d.close[r.i + horizon] > d.close[r.i] ? 1 : 0);
+      predProb.push(pr);
+      basePred.push(majority);
+    }
+  }
+
+  // Хвост без меток предсказывается последней обученной моделью
+  const lastLabelIdx = labelled[labelled.length - 1].i;
+  if (lastModel) {
+    for (const r of rows) if (r.i > lastLabelIdx) proba[r.i] = lastModel.predictProba(r.vec);
+  }
+
+  const finalModel = fitLogisticL2(
+    labelled.map(r => r.vec),
+    labelled.map(r => d.close[r.i + horizon] > d.close[r.i] ? 1 : 0),
+    30
+  );
+  const latestProba = finalModel.predictProba(rows[rows.length - 1].vec);
+
+  let tp = 0, tn = 0, fp = 0, fn = 0, baseOk = 0, brier = 0;
+  for (let i = 0; i < truth.length; i++) {
+    const pr = predProb[i] >= 0.5 ? 1 : 0, y = truth[i];
+    if (y === 1 && pr === 1) tp++; else if (y === 0 && pr === 0) tn++; else if (y === 0 && pr === 1) fp++; else fn++;
+    if (basePred[i] === y) baseOk++;
+    brier += (predProb[i] - y) ** 2;
+  }
+  const acc = (tp + tn) / truth.length;
+  const f1 = (2 * tp) / Math.max(1, 2 * tp + fp + fn);
+  const totImp = absImp.reduce((a, b) => a + b, 0) || 1;
+  const importance = FEAT_NAMES.map((feature, j) => ({ feature, value: absImp[j] / totImp }))
+    .sort((a, b) => b.value - a.value).slice(0, 10);
+
+  return {
+    ml: {
+      model: 'l2_logistic', horizon, oos_samples: truth.length,
+      accuracy: acc, baseline_accuracy: baseOk / truth.length,
+      roc_auc: calcRocAuc(truth, predProb), brier: brier / truth.length,
+      f1, confusion: [[tn, fp], [fn, tp]], importance, latest_proba_up: latestProba,
+    },
+    proba,
+    firstValidIdx: tested.length ? tested[0] : labelled[0].i,
+  };
+}
+
+// ---------- Симулятор и метрики ----------
+function makeSignal(d, strategy, proba, threshold, startIdx) {
+  const n = d.close.length, sig = new Float64Array(n);
+  let state = 0;
+  for (let i = startIdx; i < n; i++) {
+    if (strategy === 'ema_rsi') {
+      state = (d.ema_20[i] > d.ema_50[i] && d.rsi_14[i] < 75) ? 1 : 0;
+    } else if (strategy === 'bb_reversion') {
+      if (d.bb_pct_b[i] < 0.05) state = 1;
+      else if (d.bb_pct_b[i] > 0.50) state = 0;
+    } else {
+      const p = proba[i];
+      if (Number.isFinite(p)) {
+        if (p >= threshold) state = 1;
+        else if (p < 0.5) state = 0;
+      }
+    }
+    sig[i] = state;
+  }
+  return sig;
+}
+
+function simulate(d, sig, startIdx, cost, size, stop, take) {
+  const len = d.close.length - startIdx;
+  const returns = new Float64Array(len), trades = [];
+  let entry = null, growth = 1, blocked = false;
+  for (let k = 1; k < len; k++) {
+    const i = startIdx + k;
+    const want = sig[i - 1] > 0;
+    if (!want) blocked = false;
+    let r = 0, ref = d.close[i - 1];
+    if (entry !== null && !want) {
+      r = size * (d.open[i] / ref - 1 - cost);
+      trades.push(growth * (1 + r) - 1);
+      entry = null;
+    } else if (want && entry === null && !blocked) {
+      entry = d.open[i]; ref = entry; growth = 1; r = -size * cost;
+    }
+    if (entry !== null) {
+      let price = d.close[i], closed = false;
+      if (stop > 0 && d.low[i] <= entry * (1 - stop)) {
+        price = Math.min(d.open[i], entry * (1 - stop)); closed = true;
+      } else if (take > 0 && d.high[i] >= entry * (1 + take)) {
+        price = Math.max(d.open[i], entry * (1 + take)); closed = true;
+      }
+      r += size * (price / ref - 1) - (closed ? size * cost : 0);
+      growth *= 1 + r;
+      if (closed) { trades.push(growth - 1); entry = null; blocked = true; }
+    }
+    returns[k] = r;
+  }
+  if (entry !== null) trades.push(growth - 1);
+  return { returns, trades };
+}
+
+function performance(returns, trades, ppy) {
+  const len = returns.length;
+  const equity = new Array(len), drawdown = new Array(len);
+  let eq = 1, peak = 1, sum = 0, down2 = 0, underCur = 0, underMax = 0, mdd = 0, active = 0;
+  for (let i = 0; i < len; i++) {
+    const r = returns[i];
+    if (r !== 0) active++;
+    eq *= 1 + r; equity[i] = eq;
+    if (eq > peak) peak = eq;
+    const dd = eq / Math.max(1, peak) - 1;
+    drawdown[i] = dd;
+    if (dd < mdd) mdd = dd;
+    if (dd < 0) { underCur++; if (underCur > underMax) underMax = underCur; } else underCur = 0;
+    sum += r;
+    if (r < 0) down2 += r * r;
+  }
+  const mean = sum / len;
+  let v2 = 0; for (let i = 0; i < len; i++) { const df = returns[i] - mean; v2 += df * df; }
+  const std = Math.sqrt(v2 / Math.max(1, len - 1));
+  const downside = Math.sqrt(down2 / len);
+  const cagr = Math.pow(Math.max(eq, 0), ppy / len) - 1;
+  const wins = trades.filter(t => t > 0), losses = trades.filter(t => t <= 0);
+  const sumW = wins.reduce((a, b) => a + b, 0), sumL = losses.reduce((a, b) => a + b, 0);
+  return {
+    metrics: {
+      total_return: eq - 1, cagr, volatility: std * Math.sqrt(ppy),
+      sharpe: std > 0 ? (mean / std) * Math.sqrt(ppy) : null,
+      sortino: downside > 0 ? (mean / downside) * Math.sqrt(ppy) : null,
+      calmar: mdd < 0 ? cagr / Math.abs(mdd) : null,
+      max_drawdown: mdd, drawdown_bars: underMax, exposure: active / len,
+      trades: trades.length,
+      win_rate: trades.length ? wins.length / trades.length : null,
+      profit_factor: sumL < 0 ? sumW / -sumL : null,
+      expectancy: trades.length ? (sumW + sumL) / trades.length : null,
+    },
+    equity, drawdown,
+  };
+}
+
+// ---------- Monte Carlo (cyclic block bootstrap, reproducible Mulberry32) ----------
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function monteCarlo(returns, ppy, paths = 10000, ddThreshold = 0.2, block = 10) {
+  const r = returns.slice(1), rn = r.length;
+  const P = Math.max(5000, Math.min(10000, Math.round(paths)));
+  const H = Math.min(Math.round(ppy), rn);
+  const B = Math.max(1, Math.min(block, H));
+  const rng = mulberry32(42);
+
+  // Для веера снимаем 52 равномерных среза (быстро на телефоне, плавный график)
+  const sampleIdx = [];
+  const step = Math.max(1, Math.floor(H / 50));
+  for (let t = step - 1; t < H - 1; t += step) sampleIdx.push(t);
+  sampleIdx.push(H - 1);
+  const S = sampleIdx.length;
+  const snaps = Array.from({ length: S }, () => new Float32Array(P));
+  const finals = new Float64Array(P);
+  let ddHits = 0;
+
+  for (let p = 0; p < P; p++) {
+    let eq = 1, peak = 1, worst = 0, si = 0, start = Math.floor(rng() * rn), bi = 0;
+    for (let t = 0; t < H; t++) {
+      if (bi >= B) { start = Math.floor(rng() * rn); bi = 0; }
+      eq *= 1 + r[(start + bi) % rn];
+      bi++;
+      if (eq > peak) peak = eq;
+      const dd = eq / peak - 1;
+      if (dd < worst) worst = dd;
+      if (t === sampleIdx[si]) { snaps[si][p] = eq; si++; }
+    }
+    finals[p] = eq - 1;
+    if (worst <= -ddThreshold) ddHits++;
+  }
+
+  const bands = { p5: [], p25: [], p50: [], p75: [], p95: [] };
+  for (let si = 0; si < S; si++) {
+    snaps[si].sort();
+    const arr = snaps[si];
+    bands.p5.push(arr[Math.floor((P - 1) * 0.05)]);
+    bands.p25.push(arr[Math.floor((P - 1) * 0.25)]);
+    bands.p50.push(arr[Math.floor((P - 1) * 0.50)]);
+    bands.p75.push(arr[Math.floor((P - 1) * 0.75)]);
+    bands.p95.push(arr[Math.floor((P - 1) * 0.95)]);
+  }
+
+  finals.sort();
+  const q05Idx = Math.floor((P - 1) * 0.05);
+  const q05 = finals[q05Idx];
+  let tailSum = 0; for (let i = 0; i <= q05Idx; i++) tailSum += finals[i];
+  const cvar95 = Math.max(-(tailSum / (q05Idx + 1)), 0);
+
+  const minX = finals[0] + 1, maxX = finals[P - 1] + 1, bins = 30;
+  const width = (maxX - minX) / bins || 0.01;
+  const counts = new Array(bins).fill(0);
+  const edges = Array.from({ length: bins + 1 }, (_, i) => minX + i * width);
+  for (let p = 0; p < P; p++) {
+    const bi = Math.min(bins - 1, Math.max(0, Math.floor((finals[p] + 1 - minX) / width)));
+    counts[bi]++;
+  }
+
+  return {
+    paths: P, horizon: H, block: B, days: sampleIdx.map(i => i + 1), bands,
+    var95: Math.max(-q05, 0), cvar95, dd_threshold: ddThreshold, prob_dd: ddHits / P,
+    histogram: { counts, edges },
+  };
+}
+
+// ---------- Совет агентов ----------
+function runCommittee(facts) {
+  const sigs = [
+    [facts.close > facts.sma_200 ? 1 : -1, `Цена ${money(facts.close)} против SMA200 ${money(facts.sma_200)}`],
+    [facts.ema_20 > facts.ema_50 ? 1 : -1, `EMA20 ${money(facts.ema_20)} против EMA50 ${money(facts.ema_50)}`],
+    [facts.macd_hist > 0 ? 1 : -1, `Гистограмма MACD ${num(facts.macd_hist, 3)}`],
+  ];
+  if (facts.sentiment != null) {
+    sigs.push([facts.sentiment > 0.15 ? 1 : facts.sentiment < -0.15 ? -1 : 0, `Сентимент новостей ${num(facts.sentiment, 2)} (${facts.news_n} шт.)`]);
+  }
+  const rel = (facts.roc_auc || 0) >= 0.52 && facts.accuracy > facts.baseline_accuracy;
+  const vote = rel ? (facts.latest_proba_up > 0.55 ? 1 : facts.latest_proba_up < 0.45 ? -1 : 0) : 0;
+  sigs.push([vote, `ML: вероятность роста ${pct(facts.latest_proba_up)}${rel ? '' : ' (не учитывается: модель слаба)'}`]);
+
+  const score = sigs.reduce((s, x) => s + x[0], 0);
+  const bias = score >= 2 ? 'бычий' : score <= -2 ? 'медвежий' : 'нейтральный';
+  const marks = { 1: 'за рост', '-1': 'за падение', 0: 'нейтрально' };
+  const analyst = {
+    bias, score,
+    points: [...sigs.map(([v, t]) => `${t}: ${marks[v]}`), `Бэктест: доход ${pct(facts.total_return, true)}, Buy & Hold ${pct(facts.hold_return, true)}`],
+  };
+
+  const checks = [
+    [(facts.roc_auc || 0) < 0.55, 2, `Слабый ROC-AUC ${num(facts.roc_auc || 0)}: близко к случайности`],
+    [facts.accuracy <= facts.baseline_accuracy, 2, 'Модель не лучше простого угадывания'],
+    [facts.trades < 30, 2, `Всего ${facts.trades} сделок: риск переобучения`],
+    [facts.max_drawdown < -0.25, 3, `Глубокая просадка ${pct(facts.max_drawdown)}`],
+    [facts.cvar95 > 0.20, 3, `Хвостовой риск: CVaR 95% ${pct(facts.cvar95)}`],
+    [facts.prob_dd > 0.20, 2, `Шанс просадки глубже порога: ${pct(facts.prob_dd)}`],
+    [(facts.sharpe || 0) < (facts.hold_sharpe || 0), 1, 'Sharpe хуже, чем у Buy & Hold'],
+    [facts.sentiment != null && facts.sentiment * facts.momentum_10 < 0 && Math.abs(facts.sentiment) > 0.15, 2, 'Цена и сентимент новостей расходятся'],
+    [facts.vol_regime === 'high', 2, 'Режим высокой волатильности'],
+    [facts.rsi_14 > 70 || facts.rsi_14 < 30, 1, `RSI ${num(facts.rsi_14, 0)} в крайней зоне`],
+    [facts.news_mode !== 'transformer' || facts.news_n < 5, 1, 'Сентимент оценен упрощённо (словарь / мало новостей)'],
+  ];
+  const found = checks.filter(c => c[0]).sort((a, b) => b[1] - a[1]);
+  const severity = found.reduce((s, c) => s + c[1], 0);
+  const critic = { severity, points: found.length ? found.map(c => c[2]) : ['Явных красных флагов не найдено'] };
+
+  let confidence = 50 + 10 * Math.abs(score) - 2.5 * severity;
+  confidence = bias === 'нейтральный' ? Math.round(Math.max(5, Math.min(40, 45 - 2 * severity))) : Math.round(Math.max(10, Math.min(95, confidence)));
+  const risk_regime = (severity >= 10 || facts.vol_regime === 'high') ? 'высокий' : severity >= 5 ? 'средний' : 'умеренный';
+  const risk_score = Math.min(100, Math.round(severity * 6.5));
+  const stopLv = Math.max(0.01, facts.close - 2 * facts.atr_14), takeLv = facts.close + 2 * facts.atr_14;
+  const invMap = {
+    'бычий': [`Закрытие ниже ${money(stopLv)} (цена − 2 ATR)`],
+    'медвежий': [`Закрытие выше ${money(takeLv)} (цена + 2 ATR)`],
+    'нейтральный': [`Выход из диапазона ${money(stopLv)}–${money(takeLv)}`],
+  };
+  const invalidation = [...invMap[bias], 'Смена знака новостного сентимента'];
+  const judge = {
+    confidence, risk_score, risk_regime, key_risk: critic.points[0], invalidation,
+    points: [`Сценарий: ${bias}, уверенность ${confidence}/100`, `Режим риска: ${risk_regime} (${risk_score}/100)`, `Ключевой риск: ${critic.points[0]}`],
+  };
+  return { mode: 'rules', analyst, critic, judge, disclaimer: 'Учебный анализ, не инвестиционная рекомендация.' };
+}
+
+function getParams() {
+  const numVal = id => Number($('#' + id).value);
+  return {
+    strategy: $('#strategy').value,
+    fee_bps: Math.max(0, numVal('fee') || 0),
+    slippage_bps: Math.max(0, numVal('slip') || 0),
+    stop_loss: Math.max(0, Math.min(0.9, (numVal('stop') || 0) / 100)),
+    take_profit: Math.max(0, Math.min(5, (numVal('take') || 0) / 100)),
+    max_position: Math.max(0, Math.min(1, (numVal('pos') || 0) / 100)),
+    threshold: Math.max(0.5, Math.min(0.9, numVal('thr') || 0.55)),
+    mc_paths: numVal('paths') || 10000,
+    dd_threshold: (numVal('dd') || 20) / 100,
+    block: numVal('block') || 10,
+  };
+}
+
+function computeLocalBacktest() {
+  if (!D || !ML_CACHE || !NEWS_CACHE) return;
+  const p = getParams();
+  const start = ML_CACHE.firstValidIdx;
+  const cost = (p.fee_bps + p.slippage_bps) / 10000;
+  const holdSig = new Float64Array(D.close.length).fill(1);
+  const holdSim = simulate(D, holdSig, start, cost, 1, 0, 0);
+  const hold = performance(holdSim.returns, holdSim.trades, D.ppy);
+
+  const backtests = {}, series = {};
+  for (const name of ['ema_rsi', 'bb_reversion', 'ml_threshold']) {
+    const sig = makeSignal(D, name, ML_CACHE.proba, p.threshold, start);
+    const sim = simulate(D, sig, start, cost, p.max_position, p.stop_loss, p.take_profit);
+    series[name] = sim.returns;
+    backtests[name] = performance(sim.returns, sim.trades, D.ppy);
+  }
+  const mc = monteCarlo(series[p.strategy], D.ppy, p.mc_paths, p.dd_threshold, p.block);
+  const tm = backtests[p.strategy].metrics, hm = hold.metrics;
+  const committee = runCommittee({
+    ...D.last,
+    roc_auc: ML_CACHE.ml.roc_auc, accuracy: ML_CACHE.ml.accuracy,
+    baseline_accuracy: ML_CACHE.ml.baseline_accuracy, latest_proba_up: ML_CACHE.ml.latest_proba_up,
+    total_return: tm.total_return, sharpe: tm.sharpe, max_drawdown: tm.max_drawdown, trades: tm.trades,
+    hold_return: hm.total_return, hold_sharpe: hm.sharpe,
+    cvar95: mc.cvar95, prob_dd: mc.prob_dd,
+    sentiment: NEWS_CACHE.mean_score, news_n: NEWS_CACHE.n, news_mode: NEWS_CACHE.engine_mode,
+  });
+
+  R = {
+    ticker: M.ticker, period: M.period, interval: M.interval, params: p,
+    dates: D.dates.slice(start), ml: ML_CACHE.ml, backtests, buy_hold: hold,
+    monte_carlo: mc, news: NEWS_CACHE, committee,
+  };
+  saveHistory({
+    created_at: Date.now(), ticker: R.ticker, period: R.period,
+    strategy: p.strategy, total_return: tm.total_return, sharpe: tm.sharpe,
+  });
+}
+
+/* ================== СЕТЕВЫЕ ВЫЗОВЫ ================== */
+async function fetchJson(url, opts = {}) {
+  const r = await fetch(url, opts);
+  const txt = await r.text();
+  let data = {};
+  try { data = JSON.parse(txt); } catch {}
+  if (!r.ok) throw new Error(typeof data.detail === 'string' ? data.detail : `Ошибка сервера (${r.status})`);
+  return data;
+}
+
+function saveHistory(entry) {
+  try {
+    const arr = JSON.parse(localStorage.getItem(HIST_KEY) || '[]');
+    arr.unshift(entry);
+    localStorage.setItem(HIST_KEY, JSON.stringify(arr.slice(0, 30)));
+  } catch {}
+}
+
+function reportText() {
+  if (!R) return '';
+  const c = R.committee, lines = [`QuantGlass Lab: ${R.ticker} (${R.period})`];
+  for (const [k, title] of [['analyst', 'Аналитик'], ['critic', 'Критик'], ['judge', 'Судья']]) {
+    const role = c[k];
+    lines.push('', title);
+    if (role.text) lines.push(role.text);
+    else for (const p of role.points) lines.push('• ' + p);
+  }
+  lines.push('', 'Отмена сценария:');
+  for (const p of c.judge.invalidation) lines.push('• ' + p);
+  lines.push('', c.disclaimer);
+  return lines.join('\n');
+}
+
+/* ================== РЕНДЕРИНГ ГРАФИКОВ И ВКЛАДОК ================== */
+function draw(id, type, labels, datasets, y = {}, extra = {}) {
+  const el = $('#' + id);
+  if (!el) return;
+  if (!window.Chart) { el.parentElement.innerHTML = '<span class="empty">Chart.js не загрузился (проверьте интернет)</span>'; return; }
+  charts[id]?.destroy();
+  const { legendLabels = {}, tooltip = {}, xTicks = {}, ...rest } = extra;
+  const dark = document.documentElement.dataset.theme !== 'light';
+  charts[id] = new Chart(el, {
+    type, data: { labels, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false, animation: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { labels: { color: css('--text'), boxWidth: 10, font: { size: 11 }, ...legendLabels } },
+        tooltip: {
+          backgroundColor: dark ? '#0e1428f0' : '#fffffff2',
+          titleColor: css('--text'), bodyColor: css('--text'),
+          borderColor: css('--line'), borderWidth: 1, padding: 10,
+          displayColors: true, boxWidth: 8, ...tooltip,
+        },
+      },
+      scales: {
+        x: { ticks: { color: css('--muted'), maxTicksLimit: 6, font: { size: 10.5 }, ...xTicks }, grid: { display: false } },
+        y: {
+          ticks: { color: css('--muted'), font: { size: 10.5 }, ...(y.ticks || {}) },
+          grid: { color: css('--line') },
+          ...Object.fromEntries(Object.entries(y).filter(([k]) => k !== 'ticks')),
+        },
+      }, ...rest,
+    },
+  });
+}
+
+const lineDs = (label, data, color, more = {}) => ({ type: 'line', label, data, borderColor: color, backgroundColor: color, borderWidth: 1.6, pointRadius: 0, ...more });
+const tile = (k, v, sub = '', cls = '') => `<div class="tile ${cls}"><small>${esc(k)}</small><b>${esc(v)}</b>${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</div>`;
+
+function showSkeleton() {
+  $('#hero').innerHTML = '<div style="flex:1"><div class="skel" style="width:70px;height:14px"></div><div class="skel" style="width:55%;height:42px;margin:10px 0"></div><div class="skel" style="width:78%;height:14px"></div></div><div class="skel" style="width:90px;height:90px;border-radius:50%;flex:none"></div>';
+  $('#kpis').style.display = 'grid';
+  $('#kpis').innerHTML = Array(6).fill('<div class="tile"><div class="skel" style="width:55%;height:12px"></div><div class="skel" style="width:75%;height:22px;margin-top:8px"></div></div>').join('');
+}
+
+function renderOverview() {
+  const c = M.close, last = c[c.length - 1], prev = c[c.length - 2] || last, ch = last / prev - 1;
+  const l = D ? D.last : M.last, j = R.committee.judge, n = R.news, m = R.ml, weak = mlIsWeak(m);
+  const nameLine = M.meta?.name && M.meta.name !== R.ticker ? ` · ${esc(M.meta.name)}` : '';
+  const riskScore = j.risk_score != null ? ` (${j.risk_score}/100)` : '';
+  $('#hero').innerHTML = `
+    <div style="min-width:0">
+      <small>${esc(R.ticker)}${nameLine}</small>
+      <strong>${money(last)}</strong>
+      <b class="${ch >= 0 ? 'positive' : 'negative'}">${ch >= 0 ? '▲' : '▼'} ${pct(Math.abs(ch))}</b>
+      <div class="hero-meta">Сценарий: ${esc(R.committee.analyst.bias)} · риск ${esc(j.risk_regime)}${riskScore}</div>
+    </div>
+    <div class="ring-wrap"><div class="ring" style="--p:${j.confidence}">${j.confidence}</div><small>уверенность</small></div>`;
+
+  const rsiNote = l.rsi_14 > 70 ? 'перекуплен' : l.rsi_14 < 30 ? 'перепродан' : 'нейтрально';
+  const adxNote = l.adx_14 >= 25 ? 'сильный тренд' : 'слабый тренд';
+  $('#kpis').style.display = 'grid';
+  $('#kpis').innerHTML =
+    tile('RSI (14)', num(l.rsi_14, 1), rsiNote) +
+    tile('ADX (14)', num(l.adx_14, 1), adxNote) +
+    tile('Волатильность', pct(l.volatility_20), 'годовая') +
+    tile('Режим', VOL_MAP[l.vol_regime] || l.vol_regime || '—', 'по 252 барам') +
+    tile('Шанс роста (ML)', pct(m.latest_proba_up), weak ? '⚠ слабый сигнал' : `AUC ${num(m.roc_auc)} · ${m.horizon}д`, weak ? 'muted-card' : '') +
+    tile('Сентимент', num(n.mean_score, 2), `${n.n} новостей`);
+
+  $('#news').innerHTML = `<div class="ctitle"><span>Новости</span><span class="badge neutral">${esc(MODE_MAP[n.engine_mode] || n.engine_mode)}</span></div>` +
+    (n.items?.length ? n.items.map(i => `<div class="news-item"><div><span class="badge ${esc(i.label)}">${esc(SENT_MAP[i.label] || i.label)}</span><small>${esc(fdate(i.published))}${i.source ? ' · ' + esc(i.source) : ''}</small></div><a href="${safeUrl(i.link)}" target="_blank" rel="noopener">${esc(i.title)}</a></div>`).join('')
+      : '<span class="empty">Релевантных новостей не найдено</span>');
+
+  const src = D || M;
+  const slice = k => Array.from(src[k]).slice(-120);
+  const o = slice('open'), cl = slice('close'), h = slice('high'), lo = slice('low'), a = slice('ema_20'), b = slice('ema_50');
+  const col = cl.map((v, i) => v >= o[i] ? css('--up') : css('--down'));
+  const eps = (Math.max(...h) - Math.min(...lo)) * 0.002 || 0.01;
+  const bodies = o.map((v, i) => Math.abs(cl[i] - v) < eps ? [v - eps, v + eps] : [v, cl[i]]);
+  const ohlc = o.map((v, i) => ({ o: v, h: h[i], l: lo[i], c: cl[i] }));
+  const cross = a.map((v, i) => i && Number.isFinite(v) && Number.isFinite(b[i]) && (v > b[i]) !== (a[i - 1] > b[i - 1]) ? cl[i] : null);
+  $('#priceMeta').textContent = M.meta?.currency ? M.meta.currency : '';
+
+  draw('price', 'bar', slice('dates').map(d => String(d).slice(0, 10)), [
+    { label: 'Свечи', data: bodies, backgroundColor: col, grouped: false, borderRadius: 2, barPercentage: 0.72, categoryPercentage: 0.9 },
+    { label: 'Тени', data: lo.map((v, i) => [v, h[i]]), backgroundColor: col, grouped: false, barThickness: 1 },
+    lineDs('EMA20', a, '#4cc9f0'),
+    lineDs('EMA50', b, '#f7b801'),
+    lineDs('BB верх', slice('bb_upper'), '#9d8cff', { borderWidth: 1 }),
+    lineDs('BB низ', slice('bb_lower'), '#9d8cff', { borderWidth: 1 }),
+    lineDs('Пересечение EMA', cross, css('--text'), { showLine: false, pointRadius: 5, pointStyle: 'triangle' }),
+  ], { beginAtZero: false, ticks: { callback: v => money(v) } }, {
+    legendLabels: { filter: it => !['Тени', 'BB низ'].includes(it.text) },
+    tooltip: {
+      filter: it => it.dataset.label !== 'Тени' && !(it.dataset.label === 'Пересечение EMA' && it.raw == null),
+      callbacks: {
+        label: ctx => {
+          if (ctx.dataset.label === 'Свечи') {
+            const q = ohlc[ctx.dataIndex];
+            return [`Открытие: ${money(q.o)}`, `Макс: ${money(q.h)}`, `Мин: ${money(q.l)}`, `Закрытие: ${money(q.c)}`];
+          }
+          return `${ctx.dataset.label}: ${money(ctx.parsed.y)}`;
+        },
+      },
+    },
+  });
+}
+
+const ROWS = [
+  ['total_return', 'Доход', v => pct(v, true)], ['cagr', 'CAGR', v => pct(v, true)],
+  ['volatility', 'Волатильность', pct], ['sharpe', 'Sharpe', num], ['sortino', 'Sortino', num],
+  ['calmar', 'Calmar', num], ['max_drawdown', 'Макс. просадка', pct],
+  ['drawdown_bars', 'Баров в просадке', intv], ['exposure', 'Время в рынке', pct, true],
+  ['win_rate', 'Win rate', pct], ['profit_factor', 'Profit factor', num],
+  ['expectancy', 'Expectancy', v => pct(v, true)], ['trades', 'Сделок', intv, true],
+];
+const LOWER_BETTER = new Set(['volatility', 'drawdown_bars']);
+
+function renderBacktest() {
+  const T = R.backtests[R.params.strategy], H = R.buy_hold, m = R.ml, d = R.dates.map(x => String(x).slice(0, 10)), cm = m.confusion;
+  $('#eqtitle').textContent = `Кривая капитала (OOS с ${d[0] || ''})`;
+  $('#sname').textContent = STRAT_MAP[R.params.strategy] || R.params.strategy;
+  $('#metrics').innerHTML = '<tr><th>Метрика</th><th>Стратегия</th><th>Buy & Hold</th></tr>' +
+    ROWS.filter(([k]) => k !== 'exposure' || T.metrics[k] != null).map(([k, label, fn, noWin]) => {
+      const a = T.metrics[k], b = H.metrics[k];
+      let ca = '', cb = '';
+      if (!noWin && a != null && b != null && a !== b) {
+        const aWin = LOWER_BETTER.has(k) ? a < b : a > b;
+        ca = aWin ? 'win' : ''; cb = aWin ? '' : 'win';
+      }
+      return `<tr><td>${label}</td><td class="${ca}">${fn(a)}</td><td class="${cb}">${fn(b)}</td></tr>`;
+    }).join('');
+
+  draw('eq', 'line', d, [
+    lineDs('Стратегия', T.equity, '#5b8cff'),
+    lineDs('Buy & Hold', H.equity, '#f7b801'),
+  ], { ticks: { callback: v => NF1.format(v) + '×' } },
+  { tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${NF2.format(ctx.parsed.y)}×` } } });
+
+  draw('under', 'line', d, [
+    lineDs('Стратегия', T.drawdown.map(v => v * 100), css('--down'), { fill: 'origin', backgroundColor: css('--down') + '26' }),
+    lineDs('Buy & Hold', H.drawdown.map(v => v * 100), '#f7b801', { borderWidth: 1.3 }),
+  ], { ticks: { callback: v => NF0.format(v) + '%' } },
+  { tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${NF1.format(ctx.parsed.y)}%` } } });
+
+  const modelLabel = m.model === 'l2_logistic' ? 'L2-логистическая' : m.model;
+  $('#impTitle').textContent = `Важность признаков (${modelLabel}, ${m.horizon}д)`;
+  draw('imp', 'bar', m.importance.map(i => i.feature), [
+    { label: 'Вес признака', data: m.importance.map(i => i.value), backgroundColor: '#5b8cff', borderRadius: 6 },
+  ], {}, {
+    indexAxis: 'y',
+    xTicks: { callback: v => NF2.format(v) },
+    tooltip: { callbacks: { label: ctx => `Важность: ${NF3.format(ctx.parsed.x)}` } },
+  });
+
+  const weak = mlIsWeak(m);
+  $('#mlwarn').innerHTML = weak
+    ? `<div class="alert">⚠ Модель слабая на этом тикере: точность ${pct(m.accuracy)} против базы ${pct(m.baseline_accuracy)}, ROC-AUC ${num(m.roc_auc)}. Совет не учитывает её сигнал.</div>` : '';
+  $('#mlk').innerHTML =
+    tile('Accuracy', pct(m.accuracy)) + tile('База', pct(m.baseline_accuracy)) +
+    tile('ROC-AUC', num(m.roc_auc)) + tile('Brier', num(m.brier)) +
+    tile('F1', num(m.f1)) + tile('Выборка OOS', intv(m.oos_samples), 'баров');
+  $('#cm').innerHTML = `<tr><th></th><th>прогноз ↓</th><th>прогноз ↑</th></tr>
+    <tr><th>факт ↓</th><td>${intv(cm[0][0])}</td><td>${intv(cm[0][1])}</td></tr>
+    <tr><th>факт ↑</th><td>${intv(cm[1][0])}</td><td>${intv(cm[1][1])}</td></tr>`;
+}
+
+function renderMonte() {
+  const q = R.monte_carlo, E = q.histogram.edges, colors = ['#ff5c7a', '#f7b801', '#4cc9f0', '#f7b801', '#2ecc8f'];
+  $('#risk').innerHTML =
+    tile('VaR 95%', pct(q.var95), 'потеря за год') +
+    tile('CVaR 95%', pct(q.cvar95), 'средний хвост') +
+    tile(`Просадка ≥ ${pct(q.dd_threshold)}`, pct(q.prob_dd), `${intv(q.paths)} путей`, 'span-m');
+  const labels = q.days ? q.days.map(d => 'Д' + d) : q.bands.p50.map((_, i) => 'Д' + (i + 1));
+  draw('fan', 'line', labels,
+    Object.entries(q.bands).map(([k, v], i) => lineDs(k.toUpperCase(), v, colors[i], { fill: i ? '-1' : false, backgroundColor: '#5b8cff1d' })),
+    { ticks: { callback: v => NF1.format(v) + '×' } },
+    { tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${NF2.format(ctx.parsed.y)}×` } } });
+  draw('histo', 'bar', q.histogram.counts.map((_, i) => NF2.format(E[i]) + '×'), [
+    { label: 'Симуляций', data: q.histogram.counts, backgroundColor: '#5b8cff', borderRadius: 4 },
+  ], {}, { tooltip: { callbacks: { label: ctx => `${intv(ctx.parsed.y)} сим.` } } });
+}
+
+function renderCouncil() {
+  const c = R.committee, j = c.judge;
+  $('#agents').innerHTML = [['Аналитик', c.analyst], ['Критик', c.critic], ['Судья', j]]
+    .map(([n, a]) => `<div class="card"><h3>${n}</h3>${a.text ? `<p style="margin:0">${esc(a.text)}</p>` : '<ul style="margin:0;padding-left:18px;line-height:1.5">' + a.points.map(p => `<li>${esc(p)}</li>`).join('') + '</ul>'}</div>`).join('');
+  $('#cancel').innerHTML = `<strong>Отмена сценария:</strong> ${esc(j.invalidation.join('; '))}.<br><small>${esc(c.disclaimer)}</small>`;
+  $('#exportJson').classList.remove('disabled');
+  $('#exportHtml').classList.remove('disabled');
+  renderHistory();
+}
+
+function renderHistory() {
+  let h = [];
+  try { h = JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); } catch {}
+  if (!h.length) { $('#hist').innerHTML = '<tr><td class="empty">История пока пуста</td></tr>'; return; }
+  $('#hist').innerHTML = '<tr><th>Дата</th><th>Тикер</th><th>Стратегия</th><th>Доход</th><th>Sharpe</th></tr>' +
+    h.slice(0, 15).map(x => `<tr><td>${new Date(x.created_at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</td><td>${esc(x.ticker)}</td><td>${esc(STRAT_MAP[x.strategy] || x.strategy)}</td><td class="${x.total_return >= 0 ? 'positive' : 'negative'}">${pct(x.total_return, true)}</td><td>${num(x.sharpe)}</td></tr>`).join('');
+}
+
+const render = () => { if (R && M) [renderOverview, renderBacktest, renderMonte, renderCouncil][tab](); };
+
+/* ================== ЗАПУСК АНАЛИЗА ================== */
+async function runAnalysis() {
+  const t = $('#ticker'), raw = t.value.trim().toUpperCase();
+  t.value = ALIAS[raw] || raw || 'NVDA';
+  const ticker = t.value, period = $('#period').value;
+  $('#run').disabled = true;
+  if (!R) showSkeleton();
+
+  try {
+    if (CFG.engine === 'colab' && CFG.colabUrl) {
+      const rawUrl = CFG.colabUrl.trim(); const base = (/^https?:\/\//i.test(rawUrl) ? rawUrl : 'https://' + rawUrl).replace(/\/+$/, '');
+      const hdr = { 'X-Access-Token': CFG.colabToken, 'Content-Type': 'application/json' };
+      say(8, 'Подключение к Colab GPU...');
+      const p = getParams();
+      const { job_id } = await fetchJson(`${base}/api/jobs`, {
+        method: 'POST', headers: hdr,
+        body: JSON.stringify({ ticker, period, interval: '1d', ...p }),
+      });
+      for (;;) {
+        const j = await fetchJson(`${base}/api/jobs/${job_id}`, { headers: hdr });
+        say(j.progress, j.stage);
+        if (j.status === 'error') throw new Error(j.error);
+        if (j.status === 'done') {
+          M = await fetchJson(`${base}/api/market/${encodeURIComponent(j.result.ticker)}?period=${j.result.period}`, { headers: hdr });
+          D = null; ML_CACHE = null; NEWS_CACHE = j.result.news; R = j.result;
+          saveHistory({ created_at: Date.now(), ticker: R.ticker, period: R.period, strategy: p.strategy, total_return: R.backtests[p.strategy].metrics.total_return, sharpe: R.backtests[p.strategy].metrics.sharpe });
+          break;
+        }
+        await new Promise(r => setTimeout(r, 1500));
+      }
+    } else {
+      say(15, 'Загрузка котировок...');
+      const [market, news] = await Promise.all([
+        fetchJson(`/api/market?ticker=${encodeURIComponent(ticker)}&period=${encodeURIComponent(period)}&interval=1d`),
+        fetchJson(`/api/news?ticker=${encodeURIComponent(ticker)}`).catch(() => ({ engine_mode: 'no_news', n: 0, mean_score: null, counts: {}, items: [] })),
+      ]);
+      M = market; NEWS_CACHE = news;
+      say(50, 'Расчёт индикаторов...');
+      await new Promise(r => setTimeout(r, 20));
+      D = addIndicators(M);
+      say(72, 'Walk-forward обучение...');
+      await new Promise(r => setTimeout(r, 20));
+      ML_CACHE = walkForward(D, Number(CFG.horizon) || 5, 5);
+      say(90, 'Бэктест и Monte Carlo...');
+      await new Promise(r => setTimeout(r, 15));
+      computeLocalBacktest();
+      say(100, 'Готово');
+    }
+    render();
+  } catch (e) {
+    say(0, 'Ошибка: ' + e.message);
+    if (!R) $('#hero').innerHTML = `<div class="alert" style="margin:0;width:100%">Не удалось загрузить данные: ${esc(e.message)}</div>`;
+  } finally {
+    $('#run').disabled = false;
+  }
+}
+
+/* ================== СОБЫТИЯ ================== */
+$$('#nav button').forEach((b, i) => b.onclick = () => {
+  tab = i;
+  $$('#nav button').forEach((x, n) => x.classList.toggle('on', n === i));
+  $$('.view').forEach((x, n) => x.classList.toggle('on', n === i));
+  $('#ind').style.transform = `translateX(${i * 100}%)`;
+  render();
+});
+
+const applyTheme = light => {
+  document.documentElement.dataset.theme = light ? 'light' : '';
+  $('#theme').textContent = light ? '🌙' : '☀️';
+  localStorage.setItem(THEME_KEY, light ? 'light' : 'dark');
+  render();
+};
+if (localStorage.getItem(THEME_KEY) === 'light') applyTheme(true);
+$('#theme').onclick = () => applyTheme(document.documentElement.dataset.theme !== 'light');
+
+$('#chips').innerHTML = Object.entries({ Nvidia: 'NVDA', Apple: 'AAPL', Tesla: 'TSLA', Microsoft: 'MSFT', Amazon: 'AMZN', Bitcoin: 'BTC-USD' })
+  .map(([n, tk]) => `<button data-t="${tk}">${n}</button>`).join('');
+$('#chips').onclick = e => { const tk = e.target.dataset.t; if (tk && !$('#run').disabled) { $('#ticker').value = tk; runAnalysis(); } };
+$('#ticker').onkeydown = e => { if (e.key === 'Enter') runAnalysis(); };
+$('#run').onclick = runAnalysis;
+
+const triggerInstant = () => {
+  if (D && ML_CACHE) { computeLocalBacktest(); render(); say(100, 'Пересчитано'); }
+};
+$('#recalc').onclick = () => {
+  if (CFG.engine === 'colab' && CFG.colabUrl) runAnalysis();
+  else if (D && ML_CACHE) { triggerInstant(); }
+  else runAnalysis();
+};
+$('#strategy').onchange = triggerInstant;
+for (const [id, out] of [['paths', 'pathsOut'], ['dd', 'ddOut'], ['block', 'blockOut']]) {
+  $('#' + id).oninput = e => { $('#' + out).textContent = e.target.value; };
+  $('#' + id).onchange = triggerInstant;
+}
+
+// Экспорт
+const downloadBlob = (name, type, content) => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], { type }));
+  a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$('#exportJson').onclick = () => {
+  if (!R) return;
+  downloadBlob(`quantglass_${R.ticker}.json`, 'application/json', JSON.stringify(R, null, 2));
+};
+$('#exportHtml').onclick = () => {
+  if (!R) return;
+  const page = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>QuantGlass ${esc(R.ticker)}</title><pre style="white-space:pre-wrap;font:15px/1.5 system-ui,sans-serif;padding:20px;max-width:760px;margin:auto">${esc(reportText())}</pre>`;
+  downloadBlob(`quantglass_${R.ticker}.html`, 'text/html;charset=utf-8', page);
+};
+$('#tg').onclick = async () => {
+  if (!R) return say(0, 'Сначала запустите анализ');
+  try {
+    say(90, 'Отправка в Telegram...');
+    await fetchJson('/api/telegram', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: reportText() }) });
+    say(100, 'Отправлено в Telegram');
+  } catch (e) { say(100, e.message); }
+};
+$('#clearHist').onclick = () => { localStorage.removeItem(HIST_KEY); renderHistory(); };
+
+// Модалка настроек
+const toggleColab = () => { $('#colabFields').style.display = $('#engineMode').value === 'colab' ? 'grid' : 'none'; };
+$('#openSettings').onclick = () => {
+  $('#engineMode').value = CFG.engine;
+  $('#horizon').value = String(CFG.horizon || 5);
+  $('#colabUrl').value = CFG.colabUrl || '';
+  $('#colabToken').value = CFG.colabToken || '';
+  toggleColab();
+  $('#modalBg').classList.add('open');
+};
+$('#engineMode').onchange = toggleColab;
+$('#closeSettings').onclick = () => $('#modalBg').classList.remove('open');
+$('#modalBg').onclick = e => { if (e.target.id === 'modalBg') $('#modalBg').classList.remove('open'); };
+$('#saveSettings').onclick = () => {
+  const prevH = CFG.horizon;
+  CFG = {
+    engine: $('#engineMode').value,
+    horizon: Number($('#horizon').value) || 5,
+    colabUrl: $('#colabUrl').value.trim(),
+    colabToken: $('#colabToken').value.trim(),
+  };
+  localStorage.setItem(CFG_KEY, JSON.stringify(CFG));
+  updateModeBadge();
+  $('#modalBg').classList.remove('open');
+  if (D && CFG.engine === 'vercel' && prevH !== CFG.horizon) {
+    ML_CACHE = walkForward(D, CFG.horizon, 5);
+    computeLocalBacktest();
+    render();
+  }
+};
+
+if (window.Chart) Chart.defaults.font.family = 'Manrope,system-ui,sans-serif';
+updateModeBadge();
+renderHistory();
+</script>
+</body>
+</html>
